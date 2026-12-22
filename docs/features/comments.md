@@ -101,7 +101,8 @@ POSTed to `COMMENT_ENDPOINT_URL` (default: `CHAT_ENDPOINT_URL` — branch on
     "from": { "id": "…", "name": "…" },
     "timestamp": 1785904973000,
     "permalinkUrl": "https://…",      // FB, when the webhook carried it
-    "mediaProductType": "REELS"       // IG, when present
+    "mediaProductType": "REELS",      // IG, when present
+    "mediaCaption": "…"               // IG polling path: the post's caption, verbatim
   }
 }
 ```
@@ -111,6 +112,12 @@ Response: `{ "actions": [...] }` with `{type:'reply', text}`,
 `{"silence": true}`, or a legacy bare `{"message": "…"}` (one public reply).
 Malformed actions warn and drop; `silence:true` beside real actions drops
 everything (same mixed-silence rule as the DM contract).
+
+`mediaCaption` comes from the poller's media list (`fields=id,timestamp,caption`),
+so it is present on Instagram's polling path and absent on webhooks. It lets an
+endpoint recognise a post before it knows the post's media id: Delirio's
+SocialEngine finds a reel's armed "comment PLAN" DM by its caption, because a
+scheduled reel's media id does not exist until it publishes.
 
 `isReply` is best-effort on Facebook: `parent_id` is **not** a reliable
 top-level indicator (a top-level reel comment carries `parent_id == post_id`,

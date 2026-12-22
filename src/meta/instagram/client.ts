@@ -247,13 +247,13 @@ export class InstagramClient implements ChannelAdapter {
    * WEBHOOKS are Advanced-Access-gated, so at Standard Access new comments
    * are discovered by polling recent media. Paced like every other call.
    */
-  async listRecentMedia(limit = 10): Promise<Array<{ id: string; timestamp?: string }>> {
+  async listRecentMedia(limit = 10): Promise<Array<{ id: string; timestamp?: string; caption?: string }>> {
     await this.pace();
     const raw = await this.graph.request({
       method: 'GET',
       host: INSTAGRAM_GRAPH_HOST,
       path: `${this.config.userId}/media`,
-      query: { fields: 'id,timestamp', limit },
+      query: { fields: 'id,timestamp,caption', limit },
       accessToken: this.config.accessToken,
       operation: 'instagram.listRecentMedia'
     });
@@ -264,7 +264,8 @@ export class InstagramClient implements ChannelAdapter {
       return [
         {
           id: record.id,
-          ...(typeof record.timestamp === 'string' ? { timestamp: record.timestamp } : {})
+          ...(typeof record.timestamp === 'string' ? { timestamp: record.timestamp } : {}),
+          ...(typeof record.caption === 'string' ? { caption: record.caption } : {})
         }
       ];
     });

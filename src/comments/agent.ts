@@ -152,7 +152,8 @@ export class CommentAgent {
           ...(comment.permalinkUrl !== undefined ? { permalinkUrl: comment.permalinkUrl } : {}),
           ...(comment.mediaProductType !== undefined
             ? { mediaProductType: comment.mediaProductType }
-            : {})
+            : {}),
+          ...(comment.mediaCaption !== undefined ? { mediaCaption: comment.mediaCaption } : {})
         }
       };
       const response = await this.chatClient.complete(request);

@@ -473,6 +473,23 @@ describe('CommentAgent', () => {
     expect(h.ig.replyToComment).toHaveBeenCalledWith(igComment.commentId, 'ok');
   });
 
+  it('IG: forwards the media caption and executes a private_reply (the PLAN keyword DM)', async () => {
+    const h = makeAgentHarness({
+      responses: [{ actions: [{ type: 'private_reply', text: 'here is the plan' }] }]
+    });
+    const igComment = makeComment({
+      channel: 'instagram',
+      channelScopedBusinessId: IG_USER_ID,
+      text: 'PLAN',
+      mediaCaption: 'Walk 5 days, lift 2.\n\nmore'
+    });
+    expect(await h.agent.handleComment(igComment)).toBe('handled');
+    const request = h.chatCalls[0] as { capabilities: string[]; comment: { mediaCaption?: string } };
+    expect(request.comment.mediaCaption).toBe('Walk 5 days, lift 2.\n\nmore');
+    expect(request.capabilities).toContain('private_reply');
+    expect(h.ig.sendCommentPrivateReply).toHaveBeenCalledWith(igComment.commentId, 'here is the plan');
+  });
+
   it('a failing action does not sink the remaining actions', async () => {
     const h = makeAgentHarness({
       responses: [{ actions: [{ type: 'reply', text: 'a' }, { type: 'like' }] }]
@@ -530,7 +547,7 @@ describe('InstagramCommentPoller', () => {
   } {
     const handled: IncomingComment[] = [];
     const source = {
-      listRecentMedia: vi.fn(async () => [{ id: 'media-1', timestamp: mediaTimestamp }]),
+      listRecentMedia: vi.fn(async () => [{ id: 'media-1', timestamp: mediaTimestamp, caption: 'Walk 5 days' }]),
       listMediaComments: vi.fn(async () => [
         { id: 'c-1', text: 'first', from: { id: 'viewer-1', username: 'v1' }, timestamp: '2026-08-05T04:42:53+0000' }
       ])
@@ -560,7 +577,7 @@ describe('InstagramCommentPoller', () => {
     expect(h.source.listRecentMedia).toHaveBeenCalledTimes(1);
     expect(h.source.listMediaComments).toHaveBeenCalledWith('media-1');
     expect(h.handled).toHaveLength(1);
-    expect(h.handled[0]).toMatchObject({ commentId: 'c-1', channel: 'instagram' });
+    expect(h.handled[0]).toMatchObject({ commentId: 'c-1', channel: 'instagram', mediaCaption: 'Walk 5 days' });
   });
 
   it('skips media older than the lookback window', async () => {

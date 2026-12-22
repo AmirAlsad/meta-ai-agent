@@ -27,7 +27,7 @@ import type { CommentAgent } from './agent.js';
 
 /** The slice of InstagramClient the poller needs (kept narrow for tests). */
 export interface InstagramCommentSource {
-  listRecentMedia(limit?: number): Promise<Array<{ id: string; timestamp?: string }>>;
+  listRecentMedia(limit?: number): Promise<Array<{ id: string; timestamp?: string; caption?: string }>>;
   listMediaComments(mediaId: string, limit?: number): Promise<Array<Record<string, unknown>>>;
 }
 
@@ -140,7 +140,7 @@ export class InstagramCommentPoller {
         await this.sleep(this.interCallDelayMs);
         const comments = await client.listMediaComments(item.id);
         for (const raw of comments) {
-          const comment = normalizePolledComment(raw, account.userId, item.id);
+          const comment = normalizePolledComment(raw, account.userId, item.id, item.caption);
           if (!comment) continue;
           // The agent's store-backed dedupe filters everything already seen —
           // by an earlier sweep or by a webhook delivery.
@@ -166,7 +166,8 @@ export class InstagramCommentPoller {
 export function normalizePolledComment(
   raw: Record<string, unknown>,
   businessUserId: string,
-  mediaId: string
+  mediaId: string,
+  mediaCaption?: string
 ): IncomingComment | undefined {
   const commentId = typeof raw.id === 'string' ? raw.id : undefined;
   if (commentId === undefined) return undefined;
@@ -198,6 +199,7 @@ export function normalizePolledComment(
     comment.isReply = true;
   }
   if (typeof raw.text === 'string') comment.text = raw.text;
+  if (mediaCaption !== undefined) comment.mediaCaption = mediaCaption;
   if (fromId !== undefined) {
     comment.from = { id: fromId, ...(fromName !== undefined ? { name: fromName } : {}) };
   }

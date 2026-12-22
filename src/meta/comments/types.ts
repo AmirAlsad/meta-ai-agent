@@ -81,6 +81,13 @@ export interface IncomingComment {
   permalinkUrl?: string;
   /** IG `media.media_product_type` (e.g. `REELS`), when present. */
   mediaProductType?: string;
+  /**
+   * The commented media's caption, verbatim. Instagram polling path only (the
+   * poller's media list carries it; webhooks do not). Lets an endpoint tell
+   * which post a comment is on before it knows the post's media id, e.g. a
+   * reel scheduled under a caption and published later.
+   */
+  mediaCaption?: string;
   /** The per-comment raw payload (the `changes[].value` block), for debugging. */
   raw: unknown;
 }
@@ -123,6 +130,8 @@ export interface CommentChatRequest {
     timestamp: number;
     permalinkUrl?: string;
     mediaProductType?: string;
+    /** See {@link IncomingComment.mediaCaption}. */
+    mediaCaption?: string;
   };
 }
 
